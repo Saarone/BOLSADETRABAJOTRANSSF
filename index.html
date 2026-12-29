@@ -254,7 +254,7 @@
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 18px;
     }
 
@@ -303,9 +303,8 @@
       font-size: 0.86rem;
       color: var(--text);
     }
-    .info-list strong { font-weight: 700; }
     .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill { font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #eef1f7; }
+    .pill { font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef1f7; }
     .card p { font-size: 0.92rem; color: #363a47; white-space: pre-line; }
 
     .card-actions {
@@ -314,6 +313,80 @@
       gap: 8px;
       margin-top: auto;
       padding-top: 6px;
+    }
+
+    .detail-view {
+      max-width: 780px;
+      margin: 28px auto 48px;
+      padding: 0 20px;
+      display: none;
+    }
+
+    .detail-view.active { display: block; }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .detail-top {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin: 18px 0;
+      flex-wrap: wrap;
+    }
+
+    .detail-avatar {
+      width: 92px;
+      height: 92px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #eef1f7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .detail-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .detail-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .detail-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fbfcfe;
+    }
+
+    .detail-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .detail-value {
+      font-size: 0.96rem;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .detail-value a {
+      color: #1c1e26;
+      font-weight: 700;
     }
 
     .empty-state {
@@ -386,6 +459,7 @@
     }
 
     .toast.show { opacity: 1; }
+    .hidden-home { display: none !important; }
   </style>
 </head>
 <body>
@@ -393,93 +467,99 @@
 
   <header>
     <div class="nav">
-      <a href="#inicio" class="brand">
+      <a href="#inicio" class="brand" onclick="cerrarDetalle()">
         <img src="perfil.png" alt="Logo Bolsa de Trabajo Trans y No Binaria Santa Fe" />
         <span>Bolsa de Trabajo Trans y NB<br /><small style="font-weight:600;color:#5a6070;">Santa Fe</small></span>
       </a>
       <nav class="nav-links">
-        <a href="#busco-trabajo">Busco trabajo</a>
-        <a href="#ofrezco-servicio">Ofrezco servicio</a>
-        <a href="#soy-empleador">Soy empleador</a>
+        <a href="#busco-trabajo" onclick="cerrarDetalle()">Busco trabajo</a>
+        <a href="#ofrezco-servicio" onclick="cerrarDetalle()">Ofrezco servicio</a>
+        <a href="#soy-empleador" onclick="cerrarDetalle()">Soy empleador</a>
         <button type="button" onclick="cargarTodo(true)">Actualizar datos</button>
       </nav>
     </div>
   </header>
 
-  <section id="inicio" class="hero">
-    <div class="hero-card">
-      <img src="portada.jpeg" alt="Portada Bolsa de Trabajo Trans y No Binaria Santa Fe" class="hero-cover" />
-      <div class="hero-body">
-        <span class="badge">Iniciativa comunitaria e independiente · No gubernamental</span>
-        <h1>De compañerxs para compañerxs, en toda la provincia de Santa Fe</h1>
-        <p>
-          Conectamos perfiles laborales, oficios y servicios de personas trans y no binarias con comercios, empresas, proyectos y personas que necesitan contratar.
-        </p>
-        <div class="hero-actions">
-          <a href="#busco-trabajo" class="btn btn-trans">Estoy buscando trabajo</a>
-          <a href="#ofrezco-servicio" class="btn btn-nb">Ofrezco un servicio</a>
-          <a href="#soy-empleador" class="btn btn-dark">Soy empleador / Busco servicio</a>
+  <div id="home-content">
+    <section id="inicio" class="hero">
+      <div class="hero-card">
+        <img src="portada.jpeg" alt="Portada Bolsa de Trabajo Trans y No Binaria Santa Fe" class="hero-cover" />
+        <div class="hero-body">
+          <span class="badge">Iniciativa comunitaria e independiente · No gubernamental</span>
+          <h1>De compañerxs para compañerxs, en toda la provincia de Santa Fe</h1>
+          <p>
+            Conectamos perfiles laborales, oficios y servicios de personas trans y no binarias con comercios, empresas, proyectos y personas que necesitan contratar.
+          </p>
+          <div class="hero-actions">
+            <a href="#busco-trabajo" class="btn btn-trans">Estoy buscando trabajo</a>
+            <a href="#ofrezco-servicio" class="btn btn-nb">Ofrezco un servicio</a>
+            <a href="#soy-empleador" class="btn btn-dark">Soy empleador / Busco servicio</a>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <main>
-    <section id="busco-trabajo" class="section-box">
-      <div class="section-header">
-        <div>
-          <div class="tag-line tag-trans"></div>
-          <h2>Estoy buscando trabajo</h2>
-          <p>Cargá tu perfil, habilidades, experiencia, CV y foto desde el formulario.</p>
-        </div>
-        <a href="https://forms.gle/WzRvbujeosEPwiKZ6" target="_blank" rel="noopener" class="btn btn-trans">
-          Cargar mi perfil / CV →
-        </a>
-      </div>
-      <div id="grid-trabajo" class="cards-grid">
-        <div class="empty-state">Cargando perfiles...</div>
       </div>
     </section>
 
-    <section id="ofrezco-servicio" class="section-box">
-      <div class="section-header">
-        <div>
-          <div class="tag-line tag-nb"></div>
-          <h2>Ofrezco servicio u oficio</h2>
-          <p>Publicá tu oficio, emprendimiento o servicio independiente con foto o flyer desde el formulario.</p>
+    <main>
+      <section id="busco-trabajo" class="section-box">
+        <div class="section-header">
+          <div>
+            <div class="tag-line tag-trans"></div>
+            <h2>Estoy buscando trabajo</h2>
+            <p>Cargá tu perfil, habilidades, experiencia, CV y foto desde el formulario.</p>
+          </div>
+          <a href="https://forms.gle/WzRvbujeosEPwiKZ6" target="_blank" rel="noopener" class="btn btn-trans">
+            Cargar mi perfil / CV →
+          </a>
         </div>
-        <a href="https://forms.gle/AeQofS6FPb7PPXaw6" target="_blank" rel="noopener" class="btn btn-nb">
-          Publicar mi servicio →
-        </a>
-      </div>
-      <div id="grid-servicios" class="cards-grid">
-        <div class="empty-state">Cargando servicios...</div>
-      </div>
-    </section>
-
-    <section id="soy-empleador" class="section-box">
-      <div class="section-header">
-        <div>
-          <div class="tag-line tag-dark"></div>
-          <h2>Soy empleador / Busco un servicio</h2>
-          <p>Publicá una búsqueda laboral para cubrir puestos o pedí servicios de compañerxs.</p>
+        <div id="grid-trabajo" class="cards-grid">
+          <div class="empty-state">Cargando perfiles...</div>
         </div>
-        <a href="https://forms.gle/AeQofS6FPb7PPXaw6" target="_blank" rel="noopener" class="btn btn-dark">
-          Publicar aviso o pedir servicio →
-        </a>
-      </div>
-      <div id="grid-empleadores" class="cards-grid">
-        <div class="empty-state">Cargando avisos...</div>
-      </div>
-    </section>
-  </main>
+      </section>
 
-  <div class="rules-box">
-    <div class="rules-card">
-      <strong>Normas de publicación</strong><br />
-      Este es un espacio laboral y de servicios comunitario. <strong>No se acepta contenido sensible o explícito</strong> (desnudos, material erótico o avisos de trabajo sexual). Las publicaciones que no cumplan esta norma serán eliminadas sin previo aviso.
+      <section id="ofrezco-servicio" class="section-box">
+        <div class="section-header">
+          <div>
+            <div class="tag-line tag-nb"></div>
+            <h2>Ofrezco servicio u oficio</h2>
+            <p>Publicá tu oficio, emprendimiento o servicio independiente con foto o flyer desde el formulario.</p>
+          </div>
+          <a href="https://forms.gle/AeQofS6FPb7PPXaw6" target="_blank" rel="noopener" class="btn btn-nb">
+            Publicar mi servicio →
+          </a>
+        </div>
+        <div id="grid-servicios" class="cards-grid">
+          <div class="empty-state">Cargando servicios...</div>
+        </div>
+      </section>
+
+      <section id="soy-empleador" class="section-box">
+        <div class="section-header">
+          <div>
+            <div class="tag-line tag-dark"></div>
+            <h2>Soy empleador / Busco un servicio</h2>
+            <p>Publicá una búsqueda laboral para cubrir puestos o pedí servicios de compañerxs.</p>
+          </div>
+          <a href="https://forms.gle/AeQofS6FPb7PPXaw6" target="_blank" rel="noopener" class="btn btn-dark">
+            Publicar aviso o pedir servicio →
+          </a>
+        </div>
+        <div id="grid-empleadores" class="cards-grid">
+          <div class="empty-state">Cargando avisos...</div>
+        </div>
+      </section>
+    </main>
+
+    <div class="rules-box">
+      <div class="rules-card">
+        <strong>Normas de publicación</strong><br />
+        Este es un espacio laboral y de servicios comunitario. <strong>No se acepta contenido sensible o explícito</strong> (desnudos, material erótico o avisos de trabajo sexual). Las publicaciones que no cumplan esta norma serán eliminadas sin previo aviso.
+      </div>
     </div>
   </div>
+
+  <section id="detalle-perfil" class="detail-view" aria-live="polite">
+    <div id="detalle-contenido" class="detail-card"></div>
+  </section>
 
   <footer>
     <div class="footer-inner">
@@ -497,6 +577,7 @@
     const CSV_EMPLEADORES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlH4nRWzJhc7thuiFeNSQ4HQXycXojZCiQO5X38FIpzQ-C5BbczoWUWZ5o5V1WZ3Kgg0JdWihruRfl/pub?gid=1777724031&single=true&output=csv";
     const MAIL_OFICIAL = "bolsatrans.santafe@gmail.com";
     const PERFILES_GUARDADOS = {};
+    let datosCargados = false;
 
     function mostrarToast(msg) {
       const el = document.getElementById("toast");
@@ -597,113 +678,105 @@
       return parts.map(p => (p[0] || "").toUpperCase()).join("") || "?";
     }
 
-    function abrirDetalleCompleto(key) {
+    function permiteMostrarContacto(headers, row) {
+      const permiso = getField(headers, row, [
+        "mostrar contacto",
+        "mostrar teléfono",
+        "mostrar telefono",
+        "publicar teléfono",
+        "publicar telefono",
+        "autorizo",
+        "privacidad",
+        "visibilidad"
+      ]).toLowerCase();
+      if (!permiso) return true;
+      return !(/^(no|nunca|privado|privada|oculto|oculta)\b/.test(permiso) || permiso.includes("no mostrar") || permiso.includes("ocultar"));
+    }
+
+    function formatDetailValue(value) {
+      const links = extractLinks(value);
+      if (links.length === 1 && value.trim() === links[0]) {
+        return `<a href="${esc(links[0])}" target="_blank" rel="noopener">Abrir enlace</a>`;
+      }
+      return esc(value);
+    }
+
+    function cerrarDetalle() {
+      document.getElementById("detalle-perfil").classList.remove("active");
+      document.getElementById("home-content").classList.remove("hidden-home");
+      if (location.hash.startsWith("#perfil-")) {
+        history.replaceState(null, "", "#inicio");
+      }
+    }
+
+    function abrirDetalle(key) {
       const data = PERFILES_GUARDADOS[key];
       if (!data) return;
 
-      const win = window.open("", "_blank", "noopener");
-      if (!win) {
-        mostrarToast("Permití ventanas emergentes para abrir el perfil completo");
-        return;
-      }
-
       const imgUrl = driveImgUrl(data.imgRaw);
       const asunto = `Consulta Bolsa de Trabajo SF – ${data.title}`;
-      const textoPlano = [
+      const cuerpo = [
         `Perfil / Aviso: ${data.title}`,
-        data.meta ? `Ubicación / datos: ${data.meta}` : "",
-        data.phone ? `Teléfono / WhatsApp: ${data.phone}` : "",
+        data.meta ? `Ubicación: ${data.meta}` : "",
         data.disponibilidad ? `Disponibilidad: ${data.disponibilidad}` : "",
         data.carnet ? `Carnet: ${data.carnet}` : "",
-        data.pills && data.pills.length ? `Áreas: ${data.pills.join(", ")}` : "",
-        data.cvUrl ? `CV / Archivo: ${data.cvUrl}` : "",
-        data.desc ? `Detalle completo:\n${data.desc}` : "",
-        `Correo oficial: ${MAIL_OFICIAL}`
+        data.mostrarContacto && data.phone ? `Teléfono: ${data.phone}` : "",
+        `Correo: ${MAIL_OFICIAL}`
       ].filter(Boolean).join("\n");
 
-      const gmailUrl = gmailHref(asunto, textoPlano);
+      const rowsHtml = (data.camposExtra || []).map(item => `
+        <div class="detail-row">
+          <div class="detail-label">${esc(item.label)}</div>
+          <div class="detail-value">${formatDetailValue(item.value)}</div>
+        </div>
+      `).join("");
 
-      const camposExtraHtml = (data.camposExtra || []).length
-        ? `<div class="extra-list">
-            <h2>Toda la información cargada</h2>
-            ${data.camposExtra.map(item => `
-              <div class="extra-item">
-                <div class="extra-label">${esc(item.label)}</div>
-                <div class="extra-val">${esc(item.value)}</div>
-              </div>
-            `).join("")}
+      const contactoHtml = data.mostrarContacto
+        ? `<div class="detail-row">
+            <div class="detail-label">Datos de contacto habilitados</div>
+            <div class="detail-value">Correo oficial: ${esc(MAIL_OFICIAL)}${data.phone ? `\nTeléfono / WhatsApp: ${esc(data.phone)}` : ""}</div>
           </div>`
-        : "";
+        : `<div class="detail-row">
+            <div class="detail-label">Contacto</div>
+            <div class="detail-value">La persona eligió no mostrar teléfono directo. Consultá por ${esc(MAIL_OFICIAL)}.</div>
+          </div>`;
 
-      win.document.write(`<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${esc(data.title)} – Perfil completo</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8f9fc; color: #1c1e26; padding: 28px 16px; }
-    .box { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e4e7ee; border-radius: 20px; padding: 28px; box-shadow: 0 10px 28px rgba(28,30,38,0.08); }
-    .top { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
-    .avatar { width: 84px; height: 84px; border-radius: 18px; overflow: hidden; background: #eef1f7; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; flex-shrink: 0; }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
-    h1 { font-size: 1.55rem; margin-bottom: 4px; }
-    h2 { font-size: 1.05rem; margin: 22px 0 10px; }
-    .muted { color: #5a6070; font-size: 0.94rem; }
-    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
-    .pill { background: #eef1f7; padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; }
-    .details { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 0.96rem; }
-    .summary { background: #fbfcfe; border: 1px solid #e4e7ee; border-radius: 14px; padding: 18px; margin-bottom: 18px; white-space: pre-line; font-size: 0.98rem; line-height: 1.6; }
-    .extra-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-    .extra-item { border: 1px solid #e4e7ee; border-radius: 12px; padding: 12px 14px; background: #fcfdFF; }
-    .extra-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #5a6070; margin-bottom: 3px; }
-    .extra-val { font-size: 0.95rem; white-space: pre-line; }
-    .contact { border-top: 1px solid #e4e7ee; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; font-size: 0.96rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .btn { text-decoration: none; font-weight: 700; font-size: 0.94rem; padding: 12px 18px; border-radius: 12px; border: 1px solid #d4d9e4; background: #1c1e26; color: #fff; cursor: pointer; }
-    .btn-sec { background: #fff; color: #1c1e26; }
-  </style>
-</head>
-<body>
-  <div class="box">
-    <div class="top">
-      <div class="avatar">${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.title)}" referrerpolicy="no-referrer">` : esc(initials(data.title))}</div>
-      <div>
-        <h1>${esc(data.title)}</h1>
-        ${data.meta ? `<div class="muted">${esc(data.meta)}</div>` : ""}
-      </div>
-    </div>
-    ${data.pills && data.pills.length ? `<div class="pills">${data.pills.map(p => `<span class="pill">${esc(p)}</span>`).join("")}</div>` : ""}
-    ${(data.disponibilidad || data.carnet || data.phone) ? `
-      <div class="details">
-        ${data.phone ? `<div><strong>Teléfono / WhatsApp:</strong> ${esc(data.phone)}</div>` : ""}
-        ${data.disponibilidad ? `<div><strong>Disponibilidad:</strong> ${esc(data.disponibilidad)}</div>` : ""}
-        ${data.carnet ? `<div><strong>Carnet:</strong> ${esc(data.carnet)}</div>` : ""}
-      </div>` : ""}
-    ${data.desc ? `<div class="summary">${esc(data.desc)}</div>` : ""}
-    ${camposExtraHtml}
-    <div class="contact">
-      <div><strong>Correo oficial:</strong> ${esc(MAIL_OFICIAL)}</div>
-    </div>
-    <div class="actions">
-      ${data.cvUrl ? `<a class="btn btn-sec" href="${esc(data.cvUrl)}" target="_blank" rel="noopener">Abrir CV / archivo</a>` : ""}
-      <a class="btn" href="${esc(gmailUrl)}" target="_blank" rel="noopener">Redactar en Gmail</a>
-      <button class="btn btn-sec" type="button" onclick="navigator.clipboard.writeText(${JSON.stringify(textoPlano)}).then(() => alert('Resumen y contacto copiados'))">Copiar resumen y contacto</button>
-    </div>
-  </div>
-</body>
-</html>`);
-      win.document.close();
+      document.getElementById("detalle-contenido").innerHTML = `
+        <button type="button" class="btn btn-outline" onclick="cerrarDetalle()">← Volver al listado</button>
+        <div class="detail-top">
+          <div class="detail-avatar">${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.title)}" referrerpolicy="no-referrer">` : esc(initials(data.title))}</div>
+          <div>
+            <h1>${esc(data.title)}</h1>
+            ${data.meta ? `<div class="meta">${esc(data.meta)}</div>` : ""}
+          </div>
+        </div>
+        ${data.pills && data.pills.length ? `<div class="pills">${data.pills.map(p => `<span class="pill">${esc(p)}</span>`).join("")}</div>` : ""}
+        ${contactoHtml}
+        ${rowsHtml ? `<div class="detail-grid">${rowsHtml}</div>` : ""}
+        <div class="hero-actions" style="margin-top:18px;">
+          ${data.cvUrl ? `<a class="btn btn-outline" href="${esc(data.cvUrl)}" target="_blank" rel="noopener">Abrir CV / archivo</a>` : ""}
+          <a class="btn btn-dark" href="${esc(gmailHref(asunto, cuerpo))}" target="_blank" rel="noopener">Redactar en Gmail</a>
+          <button type="button" class="btn btn-outline" onclick="copiarTexto(${JSON.stringify(cuerpo)}, 'Resumen copiado')">Copiar resumen</button>
+        </div>
+      `;
+
+      document.getElementById("home-content").classList.add("hidden-home");
+      document.getElementById("detalle-perfil").classList.add("active");
+      history.replaceState(null, "", "#" + key);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function buildExtraFields(headers, row) {
       return headers
-        .map((label, idx) => ({ label: (label || `Campo ${idx + 1}`).trim(), value: (row[idx] || "").trim() }))
+        .map((label, idx) => ({
+          label: (label || `Campo ${idx + 1}`).trim(),
+          value: (row[idx] || "").trim()
+        }))
         .filter(item => item.value !== "");
     }
 
-    function renderCard(key, { title, meta, phone, disponibilidad, carnet, pills, desc, imgRaw, cvUrl, camposExtra }) {
-      PERFILES_GUARDADOS[key] = { title, meta, phone, disponibilidad, carnet, pills, desc, imgRaw, cvUrl, camposExtra };
+    function renderCard(key, { title, meta, phone, mostrarContacto, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra }) {
+      PERFILES_GUARDADOS[key] = { title, meta, phone, mostrarContacto, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra };
       const imgUrl = driveImgUrl(imgRaw);
       const avatar = imgUrl
         ? `<div class="avatar"><img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='${esc(initials(title))}'"></div>`
@@ -711,9 +784,9 @@
       const pillsHtml = (pills || []).filter(Boolean).map(p => `<span class="pill">${esc(p)}</span>`).join("");
 
       const infoRows = [
-        phone ? `<div><strong>Tel / WhatsApp:</strong> ${esc(phone)}</div>` : "",
         disponibilidad ? `<div><strong>Disponibilidad:</strong> ${esc(disponibilidad)}</div>` : "",
-        carnet ? `<div><strong>Carnet:</strong> ${esc(carnet)}</div>` : ""
+        carnet ? `<div><strong>Carnet:</strong> ${esc(carnet)}</div>` : "",
+        mostrarContacto && phone ? `<div><strong>Contacto:</strong> ${esc(phone)}</div>` : ""
       ].filter(Boolean).join("");
 
       return `
@@ -727,9 +800,9 @@
           </div>
           ${infoRows ? `<div class="info-list">${infoRows}</div>` : ""}
           ${pillsHtml ? `<div class="pills">${pillsHtml}</div>` : ""}
-          ${desc ? `<p>${esc(desc.slice(0, 220))}</p>` : ""}
+          ${resumen ? `<p>${esc(resumen)}</p>` : ""}
           <div class="card-actions">
-            <button type="button" class="btn btn-outline" onclick="abrirDetalleCompleto('${esc(key)}')">Leer más</button>
+            <button type="button" class="btn btn-outline" onclick="abrirDetalle('${esc(key)}')">Leer más</button>
             <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo copiado')">Copiar mail</button>
           </div>
         </article>
@@ -759,26 +832,30 @@
           const zona = getField(headers, r, ["localidad", "zona", "barrio", "ciudad"]);
           const pronombres = getField(headers, r, ["pronombre"]);
           const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
+          const mostrarContacto = permiteMostrarContacto(headers, r);
           const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
           const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
-          const saberes = getField(headers, r, ["sabes hacer", "saber hacer", "rubro", "puesto", "area", "área", "oficio", "habilidad"]);
+          const rubrosRaw = getField(headers, r, ["sabes hacer", "rubro", "puesto", "categoría", "categoria", "área", "area", "oficio"]);
           const desc = getField(headers, r, ["experiencia", "descripción", "descripcion", "sobre", "cv"]);
           const foto = getField(headers, r, ["foto", "imagen", "archivo", "adjunto"]);
           const cvField = getField(headers, r, ["cv", "currículum", "curriculum", "pdf", "documento"]);
           const cvUrl = extractLinks(cvField)[0] || "";
 
-          const pills = saberes
-            ? saberes.split(/[,;/•|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+          const pills = rubrosRaw
+            ? rubrosRaw.split(/[,;/|]+/).map(s => s.trim()).filter(s => s && s.length <= 32).slice(0, 4)
             : [];
 
-          return renderCard("buscan_" + i, {
+          const resumen = desc ? (desc.length > 140 ? desc.slice(0, 140).trim() + "…" : desc) : "";
+
+          return renderCard("perfil-buscan-" + i, {
             title: nombre,
             meta: [zona, pronombres ? `Pronombres: ${pronombres}` : ""].filter(Boolean).join(" · "),
             phone,
+            mostrarContacto,
             disponibilidad,
             carnet,
             pills,
-            desc,
+            resumen,
             imgRaw: foto,
             cvUrl,
             camposExtra: buildExtraFields(headers, r)
@@ -810,9 +887,10 @@
           if (!titulo) return;
           const tipoCol = getField(headers, r, ["tipo", "categoría", "categoria", "publicar", "opción", "opcion"]).toLowerCase();
           const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
+          const mostrarContacto = permiteMostrarContacto(headers, r);
           const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
           const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
-          const saberes = getField(headers, r, ["sabes hacer", "rubro", "oficio", "área", "area"]);
+          const rubrosRaw = getField(headers, r, ["sabes hacer", "rubro", "oficio", "área", "area"]);
           const detalle = getField(headers, r, ["detalle", "zona", "descripción", "descripcion", "necesit"]);
           const foto = getField(headers, r, ["logo", "flyer", "foto", "imagen", "archivo", "adjunto"]);
           const cvUrl = extractLinks(detalle)[0] || "";
@@ -825,18 +903,21 @@
             esEmpleador = texto.includes("busco emplead") || texto.includes("contratar") || texto.includes("vacante") || texto.includes("empleador");
           }
 
-          const pills = saberes
-            ? saberes.split(/[,;/•|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+          const pills = rubrosRaw
+            ? rubrosRaw.split(/[,;/|]+/).map(s => s.trim()).filter(s => s && s.length <= 32).slice(0, 4)
             : [esEmpleador ? "Empleador" : "Servicio"];
 
-          const card = renderCard("emp_" + i, {
+          const resumen = detalle ? (detalle.length > 140 ? detalle.slice(0, 140).trim() + "…" : detalle) : "";
+
+          const card = renderCard("perfil-emp-" + i, {
             title: titulo,
             meta: "Santa Fe",
             phone,
+            mostrarContacto,
             disponibilidad,
             carnet,
             pills,
-            desc: detalle,
+            resumen,
             imgRaw: foto,
             cvUrl,
             camposExtra: buildExtraFields(headers, r)
@@ -855,12 +936,23 @@
       }
     }
 
-    function cargarTodo(bustCache) {
-      cargarBuscan(bustCache);
-      cargarServiciosYEmpleadores(bustCache);
+    async function cargarTodo(bustCache) {
+      await Promise.all([cargarBuscan(bustCache), cargarServiciosYEmpleadores(bustCache)]);
+      datosCargados = true;
+      const h = location.hash.replace(/^#/, "");
+      if (h && PERFILES_GUARDADOS[h]) abrirDetalle(h);
     }
 
-    cargarTodo(false);
+    window.addEventListener("hashchange", () => {
+      if (!datosCargados) return;
+      const h = location.hash.replace(/^#/, "");
+      if (h && PERFILES_GUARDADOS[h]) abrirDetalle(h);
+      else cerrarDetalle();
+    });
+
+    (async () => {
+      await cargarTodo(false);
+    })();
   </script>
 </body>
 </html>
