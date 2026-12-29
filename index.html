@@ -314,6 +314,9 @@
       margin-top: auto;
       padding-top: 6px;
     }
+    .card-actions.single {
+      grid-template-columns: 1fr;
+    }
 
     .detail-view {
       max-width: 780px;
@@ -565,7 +568,7 @@
     <div class="footer-inner">
       <strong>Bolsa de Trabajo Trans y No Binaria – Santa Fe</strong>
       <a class="footer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=bolsatrans.santafe@gmail.com" target="_blank" rel="noopener">bolsatrans.santafe@gmail.com</a>
-      <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo copiado')">Copiar correo</button>
+      <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo de la bolsa copiado')">Copiar correo</button>
       <p class="meta">Espacio comunitario independiente, ajeno a entidades gubernamentales.</p>
     </div>
   </footer>
@@ -588,16 +591,13 @@
     }
 
     async function copiarTexto(texto, label) {
+      if (!texto) return;
       try {
         await navigator.clipboard.writeText(texto);
         mostrarToast((label || "Copiado") + ": " + texto);
       } catch {
         mostrarToast(texto);
       }
-    }
-
-    function gmailHref(asunto, cuerpo) {
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_OFICIAL)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo || "")}`;
     }
 
     function detectDelimiter(line) {
@@ -639,9 +639,14 @@
       return rows;
     }
 
+    function norm(s) {
+      return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
     function getField(headers, row, keywords) {
       for (const kw of keywords) {
-        const idx = headers.findIndex(h => h.toLowerCase().includes(kw));
+        const nkw = norm(kw);
+        const idx = headers.findIndex(h => norm(h).includes(nkw));
         if (idx !== -1 && row[idx] && row[idx].trim() !== "") return row[idx].trim();
       }
       return "";
@@ -678,19 +683,17 @@
       return parts.map(p => (p[0] || "").toUpperCase()).join("") || "?";
     }
 
-    function permiteMostrarContacto(headers, row) {
-      const permiso = getField(headers, row, [
-        "mostrar contacto",
-        "mostrar teléfono",
-        "mostrar telefono",
-        "publicar teléfono",
-        "publicar telefono",
-        "autorizo",
-        "privacidad",
-        "visibilidad"
-      ]).toLowerCase();
-      if (!permiso) return true;
-      return !(/^(no|nunca|privado|privada|oculto|oculta)\b/.test(permiso) || permiso.includes("no mostrar") || permiso.includes("ocultar"));
+    function debeOcultarseEnDetalle(label) {
+      const nl = norm(label);
+      return (
+        nl.includes("marca temporal") ||
+        nl.includes("subi aca tu cv") ||
+        nl.includes("subi aca una imagen") ||
+        nl.includes("sonriendo o haciendo") ||
+        nl.includes("autorizas que tus datos") ||
+        nl.includes("necesitas ayuda para armar") ||
+        nl.includes("mejorar tu cv")
+      );
     }
 
     function formatDetailValue(value) {
@@ -714,32 +717,32 @@
       if (!data) return;
 
       const imgUrl = driveImgUrl(data.imgRaw);
-      const asunto = `Consulta Bolsa de Trabajo SF – ${data.title}`;
-      const cuerpo = [
-        `Perfil / Aviso: ${data.title}`,
-        data.meta ? `Ubicación: ${data.meta}` : "",
-        data.disponibilidad ? `Disponibilidad: ${data.disponibilidad}` : "",
-        data.carnet ? `Carnet: ${data.carnet}` : "",
-        data.mostrarContacto && data.phone ? `Teléfono: ${data.phone}` : "",
-        `Correo: ${MAIL_OFICIAL}`
-      ].filter(Boolean).join("\n");
 
-      const rowsHtml = (data.camposExtra || []).map(item => `
-        <div class="detail-row">
-          <div class="detail-label">${esc(item.label)}</div>
-          <div class="detail-value">${formatDetailValue(item.value)}</div>
-        </div>
-      `).join("");
+      const rowsHtml = (data.camposExtra || [])
+        .filter(item => !debeOcultarseEnDetalle(item.label))
+        .map(item => `
+          <div class="detail-row">
+            <div class="detail-label">${esc(item.label)}</div>
+            <div class="detail-value">${formatDetailValue(item.value)}</div>
+          </div>
+        `).join("");
 
-      const contactoHtml = data.mostrarContacto
+      const contactoPartes = [];
+      if (data.email) contactoPartes.push(`Correo electrónico: ${esc(data.email)}`);
+      if (data.phone) contactoPartes.push(`Celular / WhatsApp: ${esc(data.phone)}`);
+
+      const contactoHtml = contactoPartes.length
         ? `<div class="detail-row">
-            <div class="detail-label">Datos de contacto habilitados</div>
-            <div class="detail-value">Correo oficial: ${esc(MAIL_OFICIAL)}${data.phone ? `\nTeléfono / WhatsApp: ${esc(data.phone)}` : ""}</div>
+            <div class="detail-label">Datos de contacto</div>
+            <div class="detail-value">${contactoPartes.join("\n")}</div>
           </div>`
-        : `<div class="detail-row">
-            <div class="detail-label">Contacto</div>
-            <div class="detail-value">La persona eligió no mostrar teléfono directo. Consultá por ${esc(MAIL_OFICIAL)}.</div>
-          </div>`;
+        : "";
+
+      const cvButtonHtml = data.cvUrl
+        ? `<div style="margin-top:20px;">
+            <a class="btn btn-dark" href="${esc(data.cvUrl)}" target="_blank" rel="noopener">Abrir CV / archivo</a>
+          </div>`
+        : "";
 
       document.getElementById("detalle-contenido").innerHTML = `
         <button type="button" class="btn btn-outline" onclick="cerrarDetalle()">← Volver al listado</button>
@@ -753,11 +756,7 @@
         ${data.pills && data.pills.length ? `<div class="pills">${data.pills.map(p => `<span class="pill">${esc(p)}</span>`).join("")}</div>` : ""}
         ${contactoHtml}
         ${rowsHtml ? `<div class="detail-grid">${rowsHtml}</div>` : ""}
-        <div class="hero-actions" style="margin-top:18px;">
-          ${data.cvUrl ? `<a class="btn btn-outline" href="${esc(data.cvUrl)}" target="_blank" rel="noopener">Abrir CV / archivo</a>` : ""}
-          <a class="btn btn-dark" href="${esc(gmailHref(asunto, cuerpo))}" target="_blank" rel="noopener">Redactar en Gmail</a>
-          <button type="button" class="btn btn-outline" onclick="copiarTexto(${JSON.stringify(cuerpo)}, 'Resumen copiado')">Copiar resumen</button>
-        </div>
+        ${cvButtonHtml}
       `;
 
       document.getElementById("home-content").classList.add("hidden-home");
@@ -775,8 +774,8 @@
         .filter(item => item.value !== "");
     }
 
-    function renderCard(key, { title, meta, phone, mostrarContacto, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra }) {
-      PERFILES_GUARDADOS[key] = { title, meta, phone, mostrarContacto, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra };
+    function renderCard(key, { title, meta, email, phone, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra }) {
+      PERFILES_GUARDADOS[key] = { title, meta, email, phone, disponibilidad, carnet, pills, resumen, imgRaw, cvUrl, camposExtra };
       const imgUrl = driveImgUrl(imgRaw);
       const avatar = imgUrl
         ? `<div class="avatar"><img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='${esc(initials(title))}'"></div>`
@@ -786,8 +785,12 @@
       const infoRows = [
         disponibilidad ? `<div><strong>Disponibilidad:</strong> ${esc(disponibilidad)}</div>` : "",
         carnet ? `<div><strong>Carnet:</strong> ${esc(carnet)}</div>` : "",
-        mostrarContacto && phone ? `<div><strong>Contacto:</strong> ${esc(phone)}</div>` : ""
+        phone ? `<div><strong>Celular / WhatsApp:</strong> ${esc(phone)}</div>` : ""
       ].filter(Boolean).join("");
+
+      const copiarBtnHtml = email
+        ? `<button type="button" class="btn btn-outline" onclick="copiarTexto(${JSON.stringify(email)}, 'Correo copiado')">Copiar mail</button>`
+        : "";
 
       return `
         <article class="card">
@@ -801,9 +804,9 @@
           ${infoRows ? `<div class="info-list">${infoRows}</div>` : ""}
           ${pillsHtml ? `<div class="pills">${pillsHtml}</div>` : ""}
           ${resumen ? `<p>${esc(resumen)}</p>` : ""}
-          <div class="card-actions">
+          <div class="card-actions${email ? "" : " single"}">
             <button type="button" class="btn btn-outline" onclick="abrirDetalle('${esc(key)}')">Leer más</button>
-            <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo copiado')">Copiar mail</button>
+            ${copiarBtnHtml}
           </div>
         </article>
       `;
@@ -831,27 +834,27 @@
           if (!nombre) return "";
           const zona = getField(headers, r, ["localidad", "zona", "barrio", "ciudad"]);
           const pronombres = getField(headers, r, ["pronombre"]);
-          const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
-          const mostrarContacto = permiteMostrarContacto(headers, r);
+          const email = getField(headers, r, ["correo", "email", "e-mail", "mail"]);
+          const phone = getField(headers, r, ["telefono", "celular", "whatsapp", "numero"]);
           const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
-          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
-          const rubrosRaw = getField(headers, r, ["sabes hacer", "rubro", "puesto", "categoría", "categoria", "área", "area", "oficio"]);
-          const desc = getField(headers, r, ["experiencia", "descripción", "descripcion", "sobre", "cv"]);
-          const foto = getField(headers, r, ["foto", "imagen", "archivo", "adjunto"]);
-          const cvField = getField(headers, r, ["cv", "currículum", "curriculum", "pdf", "documento"]);
+          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulacion", "alimentos"]);
+          const rubrosRaw = getField(headers, r, ["que tipo de trabajo", "tipo de trabajo", "rubro busc", "rubro"]);
+          const desc = getField(headers, r, ["experiencia", "descripcion", "sobre", "breve"]);
+          const foto = getField(headers, r, ["imagen donde te veas", "foto", "imagen"]);
+          const cvField = getField(headers, r, ["subi aca tu cv", "cv", "curriculum"]);
           const cvUrl = extractLinks(cvField)[0] || "";
 
           const pills = rubrosRaw
-            ? rubrosRaw.split(/[,;/|]+/).map(s => s.trim()).filter(s => s && s.length <= 32).slice(0, 4)
+            ? rubrosRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
             : [];
 
-          const resumen = desc ? (desc.length > 140 ? desc.slice(0, 140).trim() + "…" : desc) : "";
+          const resumen = desc ? (desc.length > 180 ? desc.slice(0, 180).trim() + "…" : desc) : "";
 
           return renderCard("perfil-buscan-" + i, {
             title: nombre,
             meta: [zona, pronombres ? `Pronombres: ${pronombres}` : ""].filter(Boolean).join(" · "),
+            email,
             phone,
-            mostrarContacto,
             disponibilidad,
             carnet,
             pills,
@@ -885,35 +888,35 @@
         rows.slice(1).forEach((r, i) => {
           const titulo = getField(headers, r, ["puesto", "servicio", "oficio", "comercio", "empresa", "nombre"]) || r[1] || "";
           if (!titulo) return;
-          const tipoCol = getField(headers, r, ["tipo", "categoría", "categoria", "publicar", "opción", "opcion"]).toLowerCase();
-          const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
-          const mostrarContacto = permiteMostrarContacto(headers, r);
+          const tipoCol = norm(getField(headers, r, ["tipo de publicacion", "tipo", "categoria", "publicar"]));
+          const email = getField(headers, r, ["correo", "email", "e-mail", "mail"]);
+          const phone = getField(headers, r, ["telefono", "celular", "whatsapp", "numero"]);
           const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
-          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
-          const rubrosRaw = getField(headers, r, ["sabes hacer", "rubro", "oficio", "área", "area"]);
-          const detalle = getField(headers, r, ["detalle", "zona", "descripción", "descripcion", "necesit"]);
-          const foto = getField(headers, r, ["logo", "flyer", "foto", "imagen", "archivo", "adjunto"]);
+          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulacion", "alimentos"]);
+          const rubrosRaw = getField(headers, r, ["que tipo de trabajo", "tipo de trabajo", "rubro", "oficio"]);
+          const detalle = getField(headers, r, ["detalle", "descripcion", "necesit"]);
+          const foto = getField(headers, r, ["logo", "flyer", "foto", "imagen"]);
           const cvUrl = extractLinks(detalle)[0] || "";
 
           let esEmpleador = false;
           if (tipoCol) {
             esEmpleador = tipoCol.includes("empleador") || tipoCol.includes("busco") || tipoCol.includes("contratar") || tipoCol.includes("puesto");
           } else {
-            const texto = (titulo + " " + detalle).toLowerCase();
+            const texto = norm(titulo + " " + detalle);
             esEmpleador = texto.includes("busco emplead") || texto.includes("contratar") || texto.includes("vacante") || texto.includes("empleador");
           }
 
           const pills = rubrosRaw
-            ? rubrosRaw.split(/[,;/|]+/).map(s => s.trim()).filter(s => s && s.length <= 32).slice(0, 4)
+            ? rubrosRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
             : [esEmpleador ? "Empleador" : "Servicio"];
 
-          const resumen = detalle ? (detalle.length > 140 ? detalle.slice(0, 140).trim() + "…" : detalle) : "";
+          const resumen = detalle ? (detalle.length > 180 ? detalle.slice(0, 180).trim() + "…" : detalle) : "";
 
           const card = renderCard("perfil-emp-" + i, {
             title: titulo,
             meta: "Santa Fe",
+            email,
             phone,
-            mostrarContacto,
             disponibilidad,
             carnet,
             pills,
