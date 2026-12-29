@@ -525,7 +525,7 @@
             <h2>Ofrezco servicio u oficio</h2>
             <p>Publicá tu oficio, emprendimiento o servicio independiente con foto o flyer desde el formulario.</p>
           </div>
-          <a href="https://forms.gle/AeQofS6FPb7PPXaw6" target="_blank" rel="noopener" class="btn btn-nb">
+          <a id="btn-form-servicios" href="https://forms.gle/4fJcyWFFqD7KMTRe6" target="_blank" rel="noopener" class="btn btn-nb">
             Publicar mi servicio →
           </a>
         </div>
@@ -577,6 +577,10 @@
   <script>
     const CSV_BUSCAN = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSQVzR8VTHqbRIt4or4DeW5ygOxfnFlUVd-qijcvYIiwYQH4RLztctIkFDszReGQH8uj42iUdGprXTg/pub?gid=52631357&single=true&output=csv";
     const CSV_EMPLEADORES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlH4nRWzJhc7thuiFeNSQ4HQXycXojZCiQO5X38FIpzQ-C5BbczoWUWZ5o5V1WZ3Kgg0JdWihruRfl/pub?gid=1777724031&single=true&output=csv";
+
+    const FORM_SERVICIOS_NUEVO = "https://forms.gle/4fJcyWFFqD7KMTRe6";
+    const CSV_SERVICIOS_NUEVO = "https://docs.google.com/spreadsheets/d/e/2PACX-1vStxe_pOQeolNdg88pYNvQsPcfVI0mOYhXPbeuTUWuO8EzfKusrh60z7ppbgdwH4mM8Y0ElKddGUBaB/pub?gid=1122020381&single=true&output=csv";
+
     const MAIL_OFICIAL = "bolsatrans.santafe@gmail.com";
     const PERFILES_GUARDADOS = {};
     let datosCargados = false;
@@ -649,6 +653,11 @@
         if (idx !== -1 && row[idx] && row[idx].trim() !== "") return row[idx].trim();
       }
       return "";
+    }
+
+    function extractEmail(raw) {
+      const match = String(raw || "").match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      return match ? match[0] : "";
     }
 
     function extractDriveId(raw) {
@@ -833,7 +842,7 @@
           if (!nombre) return "";
           const zona = getField(headers, r, ["localidad", "zona", "barrio", "ciudad"]);
           const pronombres = getField(headers, r, ["pronombre"]);
-          const email = getField(headers, r, ["correo", "email", "e-mail", "mail"]);
+          const email = extractEmail(getField(headers, r, ["correo", "email", "e-mail", "mail"]));
           const phone = getField(headers, r, ["telefono", "celular", "whatsapp", "numero"]);
           const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
           const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulacion", "alimentos"]);
@@ -870,32 +879,56 @@
       }
     }
 
+    function construirTarjetaServicio(headers, r, key) {
+      const titulo = getField(headers, r, ["nombre o marca", "como se llama tu servicio", "servicio", "oficio", "puesto", "comercio", "empresa", "nombre"]) || r[1] || "";
+      if (!titulo) return "";
+      const email = extractEmail(getField(headers, r, ["correo", "email", "e-mail", "mail"]));
+      const phone = getField(headers, r, ["celular", "whatsapp", "telefono", "numero"]);
+      const zona = getField(headers, r, ["zona y modalidad", "zona", "localidad", "modalidad"]) || "Santa Fe";
+      const disponibilidad = getField(headers, r, ["horarios", "disponibilidad", "horario", "turno"]);
+      const rubrosRaw = getField(headers, r, ["rubro o categoria", "que tipo de trabajo", "rubro", "categoria", "oficio"]);
+      const detalle = getField(headers, r, ["que incluye el servicio", "descripcion del servicio", "detalle", "descripcion", "necesit"]);
+      const foto = getField(headers, r, ["foto, logo o flyer", "logo, foto o flyer", "logo", "flyer", "foto", "imagen"]);
+      const linksExtra = extractLinks(getField(headers, r, ["link", "enlace extra", "web", "portfolio", "detalle"]));
+      const cvUrl = linksExtra[0] || "";
+
+      const pills = rubrosRaw
+        ? rubrosRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+        : ["Servicio"];
+
+      const resumen = detalle ? (detalle.length > 180 ? detalle.slice(0, 180).trim() + "…" : detalle) : "";
+
+      return renderCard(key, {
+        title: titulo,
+        meta: zona,
+        email,
+        phone,
+        disponibilidad,
+        carnet: "",
+        pills,
+        resumen,
+        imgRaw: foto,
+        cvUrl,
+        camposExtra: buildExtraFields(headers, r)
+      });
+    }
+
     async function cargarServiciosYEmpleadores(bustCache) {
       const gridServ = document.getElementById("grid-servicios");
       const gridEmp = document.getElementById("grid-empleadores");
-      try {
-        const rows = await fetchCSV(CSV_EMPLEADORES, bustCache);
-        if (rows.length <= 1) {
-          gridServ.innerHTML = `<div class="empty-state">Todavía no hay servicios cargados.</div>`;
-          gridEmp.innerHTML = `<div class="empty-state">Todavía no hay avisos de empleadores.</div>`;
-          return;
-        }
-        const headers = rows[0];
-        const servCards = [];
-        const empCards = [];
+      document.getElementById("btn-form-servicios").href = FORM_SERVICIOS_NUEVO;
 
-        rows.slice(1).forEach((r, i) => {
-          const titulo = getField(headers, r, ["puesto", "servicio", "oficio", "comercio", "empresa", "nombre"]) || r[1] || "";
+      try {
+        const rowsEmp = await fetchCSV(CSV_EMPLEADORES, bustCache);
+        const headersEmp = rowsEmp[0] || [];
+        const empCards = [];
+        const fallbackServCards = [];
+
+        rowsEmp.slice(1).forEach((r, i) => {
+          const titulo = getField(headersEmp, r, ["puesto", "servicio", "oficio", "comercio", "empresa", "nombre"]) || r[1] || "";
           if (!titulo) return;
-          const tipoCol = norm(getField(headers, r, ["tipo de publicacion", "tipo", "categoria", "publicar"]));
-          const email = getField(headers, r, ["correo", "email", "e-mail", "mail"]);
-          const phone = getField(headers, r, ["telefono", "celular", "whatsapp", "numero"]);
-          const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
-          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulacion", "alimentos"]);
-          const rubrosRaw = getField(headers, r, ["que tipo de trabajo", "tipo de trabajo", "rubro", "oficio"]);
-          const detalle = getField(headers, r, ["detalle", "descripcion", "necesit"]);
-          const foto = getField(headers, r, ["logo", "flyer", "foto", "imagen"]);
-          const cvUrl = extractLinks(detalle)[0] || "";
+          const tipoCol = norm(getField(headersEmp, r, ["tipo de publicacion", "tipo", "categoria", "publicar"]));
+          const detalle = getField(headersEmp, r, ["detalle", "descripcion", "necesit"]);
 
           let esEmpleador = false;
           if (tipoCol) {
@@ -905,32 +938,24 @@
             esEmpleador = texto.includes("busco emplead") || texto.includes("contratar") || texto.includes("vacante") || texto.includes("empleador");
           }
 
-          const pills = rubrosRaw
-            ? rubrosRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
-            : [esEmpleador ? "Empleador" : "Servicio"];
-
-          const resumen = detalle ? (detalle.length > 180 ? detalle.slice(0, 180).trim() + "…" : detalle) : "";
-
-          const card = renderCard("perfil-emp-" + i, {
-            title: titulo,
-            meta: "Santa Fe",
-            email,
-            phone,
-            disponibilidad,
-            carnet,
-            pills,
-            resumen,
-            imgRaw: foto,
-            cvUrl,
-            camposExtra: buildExtraFields(headers, r)
-          });
-
+          const card = construirTarjetaServicio(headersEmp, r, "perfil-emp-" + i);
+          if (!card) return;
           if (esEmpleador) empCards.push(card);
-          else servCards.push(card);
+          else fallbackServCards.push(card);
         });
 
-        gridServ.innerHTML = servCards.length ? servCards.join("") : `<div class="empty-state">Todavía no hay servicios publicados en este formulario.</div>`;
         gridEmp.innerHTML = empCards.length ? empCards.join("") : `<div class="empty-state">Todavía no hay avisos de empleadores.</div>`;
+
+        if (CSV_SERVICIOS_NUEVO) {
+          const rowsServ = await fetchCSV(CSV_SERVICIOS_NUEVO, bustCache);
+          const headersServ = rowsServ[0] || [];
+          const servCards = rowsServ.slice(1)
+            .map((r, i) => construirTarjetaServicio(headersServ, r, "perfil-serv-" + i))
+            .filter(Boolean);
+          gridServ.innerHTML = servCards.length ? servCards.join("") : `<div class="empty-state">Todavía no hay servicios publicados en el nuevo formulario.</div>`;
+        } else {
+          gridServ.innerHTML = fallbackServCards.length ? fallbackServCards.join("") : `<div class="empty-state">Todavía no hay servicios cargados.</div>`;
+        }
       } catch (err) {
         const msg = `<div class="empty-state">No se pudo leer la planilla (${esc(err.message)}).</div>`;
         gridServ.innerHTML = msg;
