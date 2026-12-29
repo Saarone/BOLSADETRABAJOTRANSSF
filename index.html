@@ -265,7 +265,7 @@
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .card-top {
@@ -296,8 +296,16 @@
     }
 
     .meta { font-size: 0.85rem; color: var(--muted); }
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+    .info-list strong { font-weight: 700; }
     .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill { font-size: 0.76rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #eef1f7; }
+    .pill { font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #eef1f7; }
     .card p { font-size: 0.92rem; color: #363a47; white-space: pre-line; }
 
     .card-actions {
@@ -305,6 +313,7 @@
       grid-template-columns: 1fr auto;
       gap: 8px;
       margin-top: auto;
+      padding-top: 6px;
     }
 
     .empty-state {
@@ -476,7 +485,7 @@
     <div class="footer-inner">
       <strong>Bolsa de Trabajo Trans y No Binaria – Santa Fe</strong>
       <a class="footer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=bolsatrans.santafe@gmail.com" target="_blank" rel="noopener">bolsatrans.santafe@gmail.com</a>
-      <button type="button" class="btn btn-outline" onclick="copiarCorreo()">Copiar correo</button>
+      <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo copiado')">Copiar correo</button>
       <p class="meta">Espacio comunitario independiente, ajeno a entidades gubernamentales.</p>
     </div>
   </footer>
@@ -487,6 +496,7 @@
     const CSV_BUSCAN = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSQVzR8VTHqbRIt4or4DeW5ygOxfnFlUVd-qijcvYIiwYQH4RLztctIkFDszReGQH8uj42iUdGprXTg/pub?gid=52631357&single=true&output=csv";
     const CSV_EMPLEADORES = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRlH4nRWzJhc7thuiFeNSQ4HQXycXojZCiQO5X38FIpzQ-C5BbczoWUWZ5o5V1WZ3Kgg0JdWihruRfl/pub?gid=1777724031&single=true&output=csv";
     const MAIL_OFICIAL = "bolsatrans.santafe@gmail.com";
+    const PERFILES_GUARDADOS = {};
 
     function mostrarToast(msg) {
       const el = document.getElementById("toast");
@@ -496,17 +506,17 @@
       window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
-    async function copiarCorreo() {
+    async function copiarTexto(texto, label) {
       try {
-        await navigator.clipboard.writeText(MAIL_OFICIAL);
-        mostrarToast("Correo copiado: " + MAIL_OFICIAL);
+        await navigator.clipboard.writeText(texto);
+        mostrarToast((label || "Copiado") + ": " + texto);
       } catch {
-        mostrarToast("Correo: " + MAIL_OFICIAL);
+        mostrarToast(texto);
       }
     }
 
-    function gmailHref(asunto) {
-      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_OFICIAL)}&su=${encodeURIComponent(asunto)}`;
+    function gmailHref(asunto, cuerpo) {
+      return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(MAIL_OFICIAL)}&su=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo || "")}`;
     }
 
     function detectDelimiter(line) {
@@ -573,6 +583,11 @@
       return /^https?:\/\//i.test(txt) ? txt : "";
     }
 
+    function extractLinks(text) {
+      const matches = String(text || "").match(/https?:\/\/[^\s,;|]+/gi) || [];
+      return [...new Set(matches)];
+    }
+
     function esc(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
@@ -582,12 +597,124 @@
       return parts.map(p => (p[0] || "").toUpperCase()).join("") || "?";
     }
 
-    function renderCard({ title, meta, pills, desc, imgRaw, ctaLabel, ctaHref }) {
+    function abrirDetalleCompleto(key) {
+      const data = PERFILES_GUARDADOS[key];
+      if (!data) return;
+
+      const win = window.open("", "_blank", "noopener");
+      if (!win) {
+        mostrarToast("Permití ventanas emergentes para abrir el perfil completo");
+        return;
+      }
+
+      const imgUrl = driveImgUrl(data.imgRaw);
+      const asunto = `Consulta Bolsa de Trabajo SF – ${data.title}`;
+      const textoPlano = [
+        `Perfil / Aviso: ${data.title}`,
+        data.meta ? `Ubicación / datos: ${data.meta}` : "",
+        data.phone ? `Teléfono / WhatsApp: ${data.phone}` : "",
+        data.disponibilidad ? `Disponibilidad: ${data.disponibilidad}` : "",
+        data.carnet ? `Carnet: ${data.carnet}` : "",
+        data.pills && data.pills.length ? `Áreas: ${data.pills.join(", ")}` : "",
+        data.cvUrl ? `CV / Archivo: ${data.cvUrl}` : "",
+        data.desc ? `Detalle completo:\n${data.desc}` : "",
+        `Correo oficial: ${MAIL_OFICIAL}`
+      ].filter(Boolean).join("\n");
+
+      const gmailUrl = gmailHref(asunto, textoPlano);
+
+      const camposExtraHtml = (data.camposExtra || []).length
+        ? `<div class="extra-list">
+            <h2>Toda la información cargada</h2>
+            ${data.camposExtra.map(item => `
+              <div class="extra-item">
+                <div class="extra-label">${esc(item.label)}</div>
+                <div class="extra-val">${esc(item.value)}</div>
+              </div>
+            `).join("")}
+          </div>`
+        : "";
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(data.title)} – Perfil completo</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8f9fc; color: #1c1e26; padding: 28px 16px; }
+    .box { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e4e7ee; border-radius: 20px; padding: 28px; box-shadow: 0 10px 28px rgba(28,30,38,0.08); }
+    .top { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+    .avatar { width: 84px; height: 84px; border-radius: 18px; overflow: hidden; background: #eef1f7; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; flex-shrink: 0; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    h1 { font-size: 1.55rem; margin-bottom: 4px; }
+    h2 { font-size: 1.05rem; margin: 22px 0 10px; }
+    .muted { color: #5a6070; font-size: 0.94rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+    .pill { background: #eef1f7; padding: 6px 12px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; }
+    .details { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 0.96rem; }
+    .summary { background: #fbfcfe; border: 1px solid #e4e7ee; border-radius: 14px; padding: 18px; margin-bottom: 18px; white-space: pre-line; font-size: 0.98rem; line-height: 1.6; }
+    .extra-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+    .extra-item { border: 1px solid #e4e7ee; border-radius: 12px; padding: 12px 14px; background: #fcfdFF; }
+    .extra-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: #5a6070; margin-bottom: 3px; }
+    .extra-val { font-size: 0.95rem; white-space: pre-line; }
+    .contact { border-top: 1px solid #e4e7ee; padding-top: 16px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; font-size: 0.96rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn { text-decoration: none; font-weight: 700; font-size: 0.94rem; padding: 12px 18px; border-radius: 12px; border: 1px solid #d4d9e4; background: #1c1e26; color: #fff; cursor: pointer; }
+    .btn-sec { background: #fff; color: #1c1e26; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <div class="avatar">${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(data.title)}" referrerpolicy="no-referrer">` : esc(initials(data.title))}</div>
+      <div>
+        <h1>${esc(data.title)}</h1>
+        ${data.meta ? `<div class="muted">${esc(data.meta)}</div>` : ""}
+      </div>
+    </div>
+    ${data.pills && data.pills.length ? `<div class="pills">${data.pills.map(p => `<span class="pill">${esc(p)}</span>`).join("")}</div>` : ""}
+    ${(data.disponibilidad || data.carnet || data.phone) ? `
+      <div class="details">
+        ${data.phone ? `<div><strong>Teléfono / WhatsApp:</strong> ${esc(data.phone)}</div>` : ""}
+        ${data.disponibilidad ? `<div><strong>Disponibilidad:</strong> ${esc(data.disponibilidad)}</div>` : ""}
+        ${data.carnet ? `<div><strong>Carnet:</strong> ${esc(data.carnet)}</div>` : ""}
+      </div>` : ""}
+    ${data.desc ? `<div class="summary">${esc(data.desc)}</div>` : ""}
+    ${camposExtraHtml}
+    <div class="contact">
+      <div><strong>Correo oficial:</strong> ${esc(MAIL_OFICIAL)}</div>
+    </div>
+    <div class="actions">
+      ${data.cvUrl ? `<a class="btn btn-sec" href="${esc(data.cvUrl)}" target="_blank" rel="noopener">Abrir CV / archivo</a>` : ""}
+      <a class="btn" href="${esc(gmailUrl)}" target="_blank" rel="noopener">Redactar en Gmail</a>
+      <button class="btn btn-sec" type="button" onclick="navigator.clipboard.writeText(${JSON.stringify(textoPlano)}).then(() => alert('Resumen y contacto copiados'))">Copiar resumen y contacto</button>
+    </div>
+  </div>
+</body>
+</html>`);
+      win.document.close();
+    }
+
+    function buildExtraFields(headers, row) {
+      return headers
+        .map((label, idx) => ({ label: (label || `Campo ${idx + 1}`).trim(), value: (row[idx] || "").trim() }))
+        .filter(item => item.value !== "");
+    }
+
+    function renderCard(key, { title, meta, phone, disponibilidad, carnet, pills, desc, imgRaw, cvUrl, camposExtra }) {
+      PERFILES_GUARDADOS[key] = { title, meta, phone, disponibilidad, carnet, pills, desc, imgRaw, cvUrl, camposExtra };
       const imgUrl = driveImgUrl(imgRaw);
       const avatar = imgUrl
         ? `<div class="avatar"><img src="${esc(imgUrl)}" alt="${esc(title)}" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='${esc(initials(title))}'"></div>`
         : `<div class="avatar">${esc(initials(title))}</div>`;
       const pillsHtml = (pills || []).filter(Boolean).map(p => `<span class="pill">${esc(p)}</span>`).join("");
+
+      const infoRows = [
+        phone ? `<div><strong>Tel / WhatsApp:</strong> ${esc(phone)}</div>` : "",
+        disponibilidad ? `<div><strong>Disponibilidad:</strong> ${esc(disponibilidad)}</div>` : "",
+        carnet ? `<div><strong>Carnet:</strong> ${esc(carnet)}</div>` : ""
+      ].filter(Boolean).join("");
 
       return `
         <article class="card">
@@ -598,11 +725,12 @@
               ${meta ? `<div class="meta">${esc(meta)}</div>` : ""}
             </div>
           </div>
+          ${infoRows ? `<div class="info-list">${infoRows}</div>` : ""}
           ${pillsHtml ? `<div class="pills">${pillsHtml}</div>` : ""}
-          ${desc ? `<p>${esc(desc)}</p>` : ""}
+          ${desc ? `<p>${esc(desc.slice(0, 220))}</p>` : ""}
           <div class="card-actions">
-            <a href="${esc(ctaHref)}" target="_blank" rel="noopener" class="btn btn-outline">${esc(ctaLabel)}</a>
-            <button type="button" class="btn btn-outline" onclick="copiarCorreo()">Copiar mail</button>
+            <button type="button" class="btn btn-outline" onclick="abrirDetalleCompleto('${esc(key)}')">Leer más</button>
+            <button type="button" class="btn btn-outline" onclick="copiarTexto(MAIL_OFICIAL, 'Correo copiado')">Copiar mail</button>
           </div>
         </article>
       `;
@@ -625,22 +753,35 @@
           return;
         }
         const headers = rows[0];
-        const cards = rows.slice(1).map(r => {
+        const cards = rows.slice(1).map((r, i) => {
           const nombre = getField(headers, r, ["nombre", "apellido", "persona"]) || r[1] || "";
           if (!nombre) return "";
           const zona = getField(headers, r, ["localidad", "zona", "barrio", "ciudad"]);
           const pronombres = getField(headers, r, ["pronombre"]);
-          const rubro = getField(headers, r, ["rubro", "puesto", "area", "área", "oficio"]);
-          const desc = getField(headers, r, ["experiencia", "habilidad", "descripción", "descripcion", "sobre", "cv"]);
+          const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
+          const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
+          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
+          const saberes = getField(headers, r, ["sabes hacer", "saber hacer", "rubro", "puesto", "area", "área", "oficio", "habilidad"]);
+          const desc = getField(headers, r, ["experiencia", "descripción", "descripcion", "sobre", "cv"]);
           const foto = getField(headers, r, ["foto", "imagen", "archivo", "adjunto"]);
-          return renderCard({
+          const cvField = getField(headers, r, ["cv", "currículum", "curriculum", "pdf", "documento"]);
+          const cvUrl = extractLinks(cvField)[0] || "";
+
+          const pills = saberes
+            ? saberes.split(/[,;/•|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+            : [];
+
+          return renderCard("buscan_" + i, {
             title: nombre,
             meta: [zona, pronombres ? `Pronombres: ${pronombres}` : ""].filter(Boolean).join(" · "),
-            pills: rubro ? rubro.split(/[,;]/).map(s => s.trim()).slice(0, 4) : [],
-            desc: desc.slice(0, 220),
+            phone,
+            disponibilidad,
+            carnet,
+            pills,
+            desc,
             imgRaw: foto,
-            ctaLabel: "Consultar por Gmail",
-            ctaHref: gmailHref("Perfil: " + nombre)
+            cvUrl,
+            camposExtra: buildExtraFields(headers, r)
           });
         }).filter(Boolean);
 
@@ -664,12 +805,17 @@
         const servCards = [];
         const empCards = [];
 
-        rows.slice(1).forEach(r => {
+        rows.slice(1).forEach((r, i) => {
           const titulo = getField(headers, r, ["puesto", "servicio", "oficio", "comercio", "empresa", "nombre"]) || r[1] || "";
           if (!titulo) return;
           const tipoCol = getField(headers, r, ["tipo", "categoría", "categoria", "publicar", "opción", "opcion"]).toLowerCase();
-          const detalle = getField(headers, r, ["detalle", "zona", "horario", "descripción", "descripcion", "necesit"]);
+          const phone = getField(headers, r, ["teléfono", "telefono", "celular", "whatsapp", "contacto"]);
+          const disponibilidad = getField(headers, r, ["disponibilidad", "horario", "turno", "jornada"]);
+          const carnet = getField(headers, r, ["carnet", "licencia", "conducir", "manipulación", "manipulacion", "alimentos"]);
+          const saberes = getField(headers, r, ["sabes hacer", "rubro", "oficio", "área", "area"]);
+          const detalle = getField(headers, r, ["detalle", "zona", "descripción", "descripcion", "necesit"]);
           const foto = getField(headers, r, ["logo", "flyer", "foto", "imagen", "archivo", "adjunto"]);
+          const cvUrl = extractLinks(detalle)[0] || "";
 
           let esEmpleador = false;
           if (tipoCol) {
@@ -679,14 +825,21 @@
             esEmpleador = texto.includes("busco emplead") || texto.includes("contratar") || texto.includes("vacante") || texto.includes("empleador");
           }
 
-          const card = renderCard({
+          const pills = saberes
+            ? saberes.split(/[,;/•|]+/).map(s => s.trim()).filter(Boolean).slice(0, 4)
+            : [esEmpleador ? "Empleador" : "Servicio"];
+
+          const card = renderCard("emp_" + i, {
             title: titulo,
             meta: "Santa Fe",
-            pills: [esEmpleador ? "Empleador" : "Servicio"],
-            desc: detalle.slice(0, 220),
+            phone,
+            disponibilidad,
+            carnet,
+            pills,
+            desc: detalle,
             imgRaw: foto,
-            ctaLabel: "Consultar por Gmail",
-            ctaHref: gmailHref("Aviso: " + titulo)
+            cvUrl,
+            camposExtra: buildExtraFields(headers, r)
           });
 
           if (esEmpleador) empCards.push(card);
